@@ -498,7 +498,7 @@ var Store = {
     var onSP = !!window._spPageContextInfo || /\.sharepoint\.(com|cn|de|us)$/i.test(location.hostname);
     if (!onSP) {
       self.mode = self.canCookie ? "cookie" : "local";
-      if (!self.canCookie) self.reason = "このブラウザでは cookie が使えません（設定でブロックされているか、別のサイトの中に埋め込まれています）。";
+      if (!self.canCookie) self.reason = "このブラウザでは記録を保存できません（ブラウザの設定や、ページの開き方によるものです）。";
       return fromCookie.then(function(c){ return newer(local, c); });
     }
     self.web = self.webUrl();
@@ -541,7 +541,7 @@ var Store = {
         var ok = CK.set(code);
         if (ok !== self.cookieOk) {
           self.cookieOk = ok;
-          self.reason = ok ? "" : "記録が大きくなりすぎて、cookie に入りきりませんでした（" + code.length + " 文字）。「📈 記録」タブで記録ファイルに保存してください。";
+          self.reason = ok ? "" : "記録を自動で保存できませんでした。「📈 記録」タブで記録ファイルに保存してください。";
           renderSavePill();
         }
       });
@@ -803,7 +803,7 @@ function applyRestored(o){
 }
 function loadFile(){ var fi = $("fileIn"); fi.value = ""; fi.click(); }
 function savePillInfo(){
-  var msg = Store.mode === "cookie" ? (Store.cookieOk ? "記録は、このブラウザの cookie に「記録コード」として保存されています（名前や社員番号などは入れていません）。\n\n別のパソコン・別のブラウザでは続きから遊べません。cookie を削除すると記録も消えるので、ときどき「📈 記録」タブで記録ファイルに保存しておくと安心です。" : Store.reason)
+  var msg = Store.mode === "cookie" ? (Store.cookieOk ? "記録はこのブラウザに保存されています。\n\n別のパソコン・別のブラウザでは続きから遊べません。ブラウザの閲覧データを削除すると記録も消えるので、ときどき「📈 記録」タブで記録ファイルに保存しておくと安心です。" : Store.reason)
     : Store.mode === "sp" && Store.ok ? "記録は SharePoint の「" + SP_LIST + "」リストに保存されています。別のパソコンで開いても続きから遊べます。"
     : (Store.reason || "記録はこのブラウザに保存されています。") + (Store.mode === "sp" ? "" : Store.canLocal ? "\n\n今の記録は、このパソコンのこのブラウザにだけ保存されています。" : "\n\nこの開き方では、ブラウザにも保存できません。ページを閉じたり読み込み直したりすると、記録は消えます。着陸画面や「📈 記録」タブで記録をファイルに保存しておけば、次回は「ファイルから再開」で続きから遊べます。");
   var bd = document.createElement("div"); bd.className = "scrim"; bd.style.zIndex = 90;
@@ -814,7 +814,7 @@ function savePillInfo(){
 function renderSavePill(){
   var p = $("savePill");
   if (Store.mode === "sp") p.textContent = Store.ok ? "☁ SharePoint に保存" : "⚠ 保存できていません";
-  else if (Store.mode === "cookie") p.textContent = Store.cookieOk ? "🍪 このブラウザに保存" : "⚠ cookie に保存できません";
+  else if (Store.mode === "cookie") p.textContent = Store.cookieOk ? "💾 このブラウザに保存" : "⚠ 保存できていません";
   else p.textContent = Store.canLocal ? "💾 このブラウザに保存" : "⚠ 記録が保存されません";
 }
 function renderToday(){
