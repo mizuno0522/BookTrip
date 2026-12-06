@@ -82,6 +82,9 @@ nav.tabs button[aria-selected=true]{background:var(--navy);color:#fff}
 .kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px}
 .kv b{display:block;font-size:15px;color:var(--ink)}
 .kv span{color:var(--sub)}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.links a{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:14px;font-weight:700;text-decoration:none}
+.links a:hover{border-color:#9fb0c8}.links a:focus-visible{outline:3px solid #2f6fdd;outline-offset:2px}
 .booktitle{font-weight:800;font-size:17px;margin-top:4px}
 .clsbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .clsbtns button{flex:1;min-width:120px;border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px;text-align:left}
@@ -838,6 +841,25 @@ function editName(){
   $("nameCancel").onclick = closeModal;
   if ($("nameDel")) $("nameDel").onclick = function(){ done(""); };
 }
+// 本のリンク（購入ページ・関連動画）を、行き先がわかる名前で並べる
+function linkLabel(u, i){
+  var h = ""; try { h = new URL(u).hostname.replace(/^www\./, ""); } catch(e) {}
+  if (/(^|\.)(amazon\.|amzn\.|a\.co$)/.test(h) || /^amzn\.|^a\.co$/.test(h)) return "🛒 Amazon で見る";
+  if (/music\.youtube\.com$/.test(h)) return "🎵 YouTube Music" + (i ? " " + i : "");
+  if (/(youtube\.com|youtu\.be)$/.test(h)) return "▶ YouTube" + (i ? " " + i : "");
+  if (/ted\.com$/.test(h)) return "🎤 TED Talk" + (i ? " " + i : "");
+  return "🔗 関連リンク" + (i ? " " + i : "");
+}
+function bookLinks(b){
+  var seen = {}, out = [];
+  if (b.buy && /^https?:\/\//.test(b.buy)) { seen[b.buy] = 1; out.push('<a href="' + esc(b.buy) + '" target="_blank" rel="noopener">' + linkLabel(b.buy, 0) + "</a>"); }
+  var vids = (b.videos || []).filter(function(v){ if (!/^https?:\/\//.test(v) || seen[v]) return false; seen[v] = 1; return true; });
+  // 同じ種類（YouTube など）が2つ以上あるときだけ番号をつける
+  var base = vids.map(function(v){ return linkLabel(v, 0); }), cnt = {}, no = {};
+  base.forEach(function(l){ cnt[l] = (cnt[l] || 0) + 1; });
+  vids.forEach(function(v, i){ var l = base[i]; no[l] = (no[l] || 0) + 1; out.push('<a href="' + esc(v) + '" target="_blank" rel="noopener">' + (cnt[l] > 1 ? linkLabel(v, no[l]) : l) + "</a>"); });
+  return out.length ? '<div class="small" style="margin-top:14px">この本をもっと知る</div><div class="links">' + out.join("") + "</div>" : "";
+}
 function openPass(id){
   var b = BOOK[id], c = cityOf(b), own = S.books[id];
   var cl = CLASSES[S.cls];
@@ -849,6 +871,7 @@ function openPass(id){
     '<div class="kv" style="margin-top:10px"><div><span>CLASS</span><b>' + cl.icon + " " + cl.name + "</b></div><div><span>GATE</span><b>" + gate + "</b></div><div><span>SEAT</span><b>" + seat + "</b></div></div>" +
     '</div><div class="stub"><div class="small">DESTINATION</div><div style="font-size:30px">' + c.icon + '</div><b>' + esc(c.ja) + '</b><div class="small">' + esc(c.cont) + "・" + fmt(c.km) + " km</div>" + '<div class="small" style="margin-top:6px">ジャンル</div><div style="font-weight:700;font-size:14px;line-height:1.35">' + esc(c.gja) + "</div>" +
     '<div class="small" style="margin-top:10px">STATUS</div><b>' + (own ? BINDING[own.binding] + (own.bookmark ? " 🔖" : "") : "はじめての便") + "</b></div></div>" +
+    bookLinks(b) +
     '<div class="small" style="margin-top:14px">この便の座席クラス</div><div class="clsbtns" id="passCls"></div>' +
     (own && own.binding < 3 ? '<p class="small">📖 別の日にもう一度搭乗して2問以上正解すると、装丁がアップグレードします（今：' + BINDING[own.binding] + "）。</p>" : "") +
     '<div class="actions"><button class="btn sec" id="passClose">もどる</button><button class="btn amber" id="passGo">搭乗する ✈</button></div>';
