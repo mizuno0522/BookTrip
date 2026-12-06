@@ -462,11 +462,16 @@ function newer(a, b){
   return (b.updated || 0) > (a.updated || 0) ? b : a;
 }
 
+// サンプル（?sample=1）：約3割まで進んだ記録。保存はしない
+var SAMPLE_CODE = "BT3.N8AAAu_-IAK9QAAeFyhthT9eazACACXM5CUzkfM5CMzpczkIzOkzOlTOR0zkfM5CMzpUzlbM6QDnpu93gTwagzEKKACF4AQqCfHBWvHB2fHBy_HB1fNLwvJdXQBP";
+var IS_SAMPLE = /[?&]sample(=|&|$)/.test(location.search);
+
 // 保存先：このブラウザ
 var Store = {
   mode: "local", reason: "", canLocal: true, canCookie: false, cookieOk: true, key: "booktrip.v1",
   init: function(){
     var self = this, local = null;
+    if (IS_SAMPLE) { self.mode = "demo"; return readCode(SAMPLE_CODE).catch(function(){ return null; }); }
     try { local = JSON.parse(localStorage.getItem(self.key) || "null"); localStorage.setItem(self.key + ".t", "1"); localStorage.removeItem(self.key + ".t"); } catch(e) { self.canLocal = false; }
     if (location.origin === "null") { self.reason = "ページが制限つきの枠の中で開かれています。"; return Promise.resolve(local); }
     self.canCookie = CK.test();
@@ -477,6 +482,7 @@ var Store = {
   },
   save: function(){
     var self = this;
+    if (self.mode === "demo") return;
     S.updated = Date.now();
     try { localStorage.setItem(self.key, JSON.stringify(S)); } catch(e) {}
     if (self.mode !== "cookie") return;
@@ -725,16 +731,18 @@ function applyRestored(o){
 }
 function loadFile(){ var fi = $("fileIn"); fi.value = ""; fi.click(); }
 function savePillInfo(){
-  var msg = Store.mode === "cookie" && Store.cookieOk ? "記録はこのブラウザに保存されています。\n\n別のパソコン・別のブラウザでは続きから遊べません。ブラウザの閲覧データを削除すると記録も消えるので、ときどき「📈 記録」タブで記録ファイルに保存しておくと安心です。"
+  var msg = Store.mode === "demo" ? "サンプルの記録（47冊中14冊・約3割）を表示しています。\n\nここで遊んだ内容は保存されません。あなたの記録も変わりません。自分の記録で遊ぶときは、下のボタンから開いてください。"
+    : Store.mode === "cookie" && Store.cookieOk ? "記録はこのブラウザに保存されています。\n\n別のパソコン・別のブラウザでは続きから遊べません。ブラウザの閲覧データを削除すると記録も消えるので、ときどき「📈 記録」タブで記録ファイルに保存しておくと安心です。"
     : (Store.reason || "記録はこのブラウザに保存されています。") + (Store.canLocal || Store.canCookie ? "\n\n今の記録は、このパソコンのこのブラウザにだけ保存されています。" : "\n\nこの開き方では、ブラウザにも保存できません。ページを閉じたり読み込み直したりすると、記録は消えます。着陸画面や「📈 記録」タブで記録をファイルに保存しておけば、次回は「ファイルから再開」で続きから遊べます。");
   var bd = document.createElement("div"); bd.className = "scrim"; bd.style.zIndex = 90;
-  bd.innerHTML = '<div class="modal" role="dialog" aria-label="記録の保存先" style="padding:22px;max-width:520px"><h3 style="margin:0 0 10px">💾 記録の保存先</h3><p style="white-space:pre-wrap;margin:0 0 14px">' + esc(msg) + '</p><div class="small" style="margin-bottom:14px">ページの場所：' + esc((location.origin + location.pathname).slice(0, 160)) + '</div>' + (location.origin === "null" || window.self !== window.top ? '<a class="btn amber" href="' + esc(location.href) + '" target="_blank" rel="noopener" style="text-decoration:none;margin-right:8px">↗ 新しいタブで開く</a>' : "") + '<button class="btn">閉じる</button></div>';
+  bd.innerHTML = '<div class="modal" role="dialog" aria-label="記録の保存先" style="padding:22px;max-width:520px"><h3 style="margin:0 0 10px">💾 記録の保存先</h3><p style="white-space:pre-wrap;margin:0 0 14px">' + esc(msg) + '</p><div class="small" style="margin-bottom:14px">ページの場所：' + esc((location.origin + location.pathname).slice(0, 160)) + '</div>' + (Store.mode === "demo" ? '<a class="btn amber" href="' + esc(location.pathname) + '" style="text-decoration:none;margin-right:8px">✈ 自分の記録で遊ぶ</a>' : "") + (location.origin === "null" || window.self !== window.top ? '<a class="btn amber" href="' + esc(location.href) + '" target="_blank" rel="noopener" style="text-decoration:none;margin-right:8px">↗ 新しいタブで開く</a>' : "") + '<button class="btn">閉じる</button></div>';
   bd.onclick = function(e){ if (e.target === bd || e.target.tagName === "BUTTON") bd.remove(); };
   document.body.appendChild(bd);
 }
 function renderSavePill(){
   var p = $("savePill");
-  if (Store.mode === "cookie") p.textContent = Store.cookieOk ? "💾 このブラウザに保存" : "⚠ 保存できていません";
+  if (Store.mode === "demo") p.textContent = "👀 サンプル表示中（保存されません）";
+  else if (Store.mode === "cookie") p.textContent = Store.cookieOk ? "💾 このブラウザに保存" : "⚠ 保存できていません";
   else p.textContent = Store.canLocal ? "💾 このブラウザに保存" : "⚠ 記録が保存されません";
 }
 function renderToday(){

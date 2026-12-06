@@ -1,0 +1,5 @@
+﻿BookTrip の記録ファイル（サンプル）です。BookTrip の「ファイルから再開」で読み込むと、この記録で遊べます。
+読み込むと、今の自分の記録はこのサンプルに置きかわります。
+保存日：2026-12-05　本：14 冊　マイル：2804
+
+BT3.N8AAAu_-IAK9QAAeFyhthT9eazACACXM5CUzkfM5CMzpczkIzOkzOlTOR0zkfM5CMzpUzlbM6QDnpu93gTwagzEKKACF4AQqCfHBWvHB2fHBy_HB1fNLwvJdXQBP

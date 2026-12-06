@@ -4,5 +4,6 @@
 
 - 遊ぶ：https://mizuno0522.github.io/BookTrip/
 - 遊び方：https://mizuno0522.github.io/BookTrip/guide.html
+- サンプル（約3割まで進んだ記録）：https://mizuno0522.github.io/BookTrip/?sample=1
 
 TOEIC is a registered trademark of ETS. This product is not endorsed or approved by ETS.
