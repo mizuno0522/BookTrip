@@ -46,7 +46,10 @@ nav.tabs button[aria-selected=true]{background:var(--navy);color:#fff}
 .board{background:#101826;border-radius:var(--r);padding:12px;box-shadow:var(--shadow);color:#ffd36a}
 .board h2{margin:4px 6px 10px;color:#fff;font-size:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .filters{display:flex;gap:6px;flex-wrap:wrap;margin:0 6px 10px}
-.filters button{border:1px solid #34405a;background:#1a2436;color:#cfd8e6;border-radius:999px;padding:3px 10px;font-size:12px}
+.filters button{border:1px solid #34405a;background:#1a2436;color:#cfd8e6;border-radius:12px;padding:4px 12px;font-size:12px;line-height:1.3;text-align:left}
+.filters button small{display:block;font-size:11px;opacity:.75;font-family:system-ui,sans-serif}
+.routes{margin:-4px 6px 10px;font-size:12px;color:#93a1b8}
+.dest small{display:block;font-size:11px;color:#93a1b8;font-family:system-ui,sans-serif;letter-spacing:0}
 .filters button[aria-pressed=true]{background:#ffd36a;color:#101826;border-color:#ffd36a}
 .row{display:grid;grid-template-columns:86px 120px 1fr 132px;gap:10px;align-items:center;padding:9px 10px;border-top:1px solid #222d40;background:transparent;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left;color:inherit}
 .row:hover:not([disabled]){background:#18233a}
@@ -264,15 +267,15 @@ var BOOK = {}; BOOKS.forEach(function(b){ BOOK[b.id] = b; });
 
 
 var CITIES = {
-  "Business & Management":   {code:"JFK", city:"New York",     ja:"ニューヨーク",     cont:"北米",       lat:40.71,  lon:-74.0,  km:10850, color:"#2f6fdd", icon:"🗽"},
-  "Society & Thought":       {code:"ATH", city:"Athens",       ja:"アテネ",           cont:"ヨーロッパ", lat:37.98,  lon:23.73,  km:9500,  color:"#7a4fd1", icon:"🏛️"},
-  "Innovation & Technology": {code:"SIN", city:"Singapore",    ja:"シンガポール",     cont:"アジア",     lat:1.35,   lon:103.82, km:5300,  color:"#0f9d8a", icon:"🦁"},
-  "Leadership & People":     {code:"CPT", city:"Cape Town",    ja:"ケープタウン",     cont:"アフリカ",   lat:-33.92, lon:18.42,  km:14700, color:"#e07a1f", icon:"⛰️"},
-  "Personal Growth & Life":  {code:"SYD", city:"Sydney",       ja:"シドニー",         cont:"オセアニア", lat:-33.87, lon:151.21, km:7800,  color:"#d6408a", icon:"🏝️"},
-  "Narrative & Fiction":     {code:"EZE", city:"Buenos Aires", ja:"ブエノスアイレス", cont:"南米",       lat:-34.6,  lon:-58.38, km:18400, color:"#c23b3b", icon:"📚"}
+  "Business & Management":   {code:"JFK", gja:"ビジネス・経営", city:"New York",     ja:"ニューヨーク",     cont:"北米",       lat:40.71,  lon:-74.0,  km:10850, color:"#2f6fdd", icon:"🗽"},
+  "Society & Thought":       {code:"ATH", gja:"社会・思想", city:"Athens",       ja:"アテネ",           cont:"ヨーロッパ", lat:37.98,  lon:23.73,  km:9500,  color:"#7a4fd1", icon:"🏛️"},
+  "Innovation & Technology": {code:"SIN", gja:"イノベーション・テクノロジー", city:"Singapore",    ja:"シンガポール",     cont:"アジア",     lat:1.35,   lon:103.82, km:5300,  color:"#0f9d8a", icon:"🦁"},
+  "Leadership & People":     {code:"CPT", gja:"リーダーシップ・人と組織", city:"Cape Town",    ja:"ケープタウン",     cont:"アフリカ",   lat:-33.92, lon:18.42,  km:14700, color:"#e07a1f", icon:"⛰️"},
+  "Personal Growth & Life":  {code:"SYD", gja:"自己成長・生き方", city:"Sydney",       ja:"シドニー",         cont:"オセアニア", lat:-33.87, lon:151.21, km:7800,  color:"#d6408a", icon:"🏝️"},
+  "Narrative & Fiction":     {code:"EZE", gja:"物語・フィクション", city:"Buenos Aires", ja:"ブエノスアイレス", cont:"南米",       lat:-34.6,  lon:-58.38, km:18400, color:"#c23b3b", icon:"📚"}
 };
 var HOME = {code:"HND", city:"Tokyo", lat:35.55, lon:139.78};
-var FALLBACK_CITY = {code:"LHR", city:"London", ja:"ロンドン", cont:"ヨーロッパ", lat:51.47, lon:-0.45, km:9600, color:"#555", icon:"✈️"};
+var FALLBACK_CITY = {code:"LHR", gja:"そのほか", city:"London", ja:"ロンドン", cont:"ヨーロッパ", lat:51.47, lon:-0.45, km:9600, color:"#555", icon:"✈️"};
 function cityOf(b){ return CITIES[b.genre] || FALLBACK_CITY; }
 var CITY_LIST = Object.keys(CITIES).map(function(g){ return Object.assign({genre:g}, CITIES[g]); });
 
@@ -801,8 +804,8 @@ function renderToday(){
 function renderFilters(){
   var el = $("filters");
   var html = '<button data-f="all" aria-pressed="' + (filter==="all") + '">すべて</button>';
-  CITY_LIST.forEach(function(c){ html += '<button data-f="' + esc(c.genre) + '" aria-pressed="' + (filter===c.genre) + '">' + c.icon + " " + esc(c.city) + "</button>"; });
-  el.innerHTML = html;
+  CITY_LIST.forEach(function(c){ html += '<button data-f="' + esc(c.genre) + '" aria-pressed="' + (filter===c.genre) + '">' + c.icon + " " + esc(c.city) + "<small>" + esc(c.gja) + "</small></button>"; });
+  el.innerHTML = html + '<div class="routes" style="flex-basis:100%">✈ 行き先の都市は、本のジャンルで決まります（例：ビジネス・経営の本 → ニューヨーク行き）。</div>';
   Array.prototype.forEach.call(el.querySelectorAll("button"), function(b){ b.onclick = function(){ filter = b.getAttribute("data-f"); renderFilters(); renderRows(); }; });
 }
 function renderRows(){
@@ -812,7 +815,7 @@ function renderRows(){
     var c = cityOf(b), own = S.books[b.id], has = b.q && b.q[S.cls];
     var st = own ? '<span class="st done">ARRIVED ' + (own.binding===3?"✨":own.binding===2?"📗":"📘") + "</span>"
            : has ? '<span class="st go">BOARDING</span>' : '<span class="st soon">COMING SOON</span>';
-    return '<button class="row mono" data-id="' + b.id + '"' + (has ? "" : " disabled") + '><span>' + flightNo(b) + '</span><span class="dest">' + c.code + " " + esc(c.city.toUpperCase()) +
+    return '<button class="row mono" data-id="' + b.id + '"' + (has ? "" : " disabled") + '><span>' + flightNo(b) + '</span><span class="dest">' + c.code + " " + esc(c.city.toUpperCase()) + "<small>" + esc(c.gja) + "</small>" +
       '</span><span class="t">' + esc(b.title) + "<small>" + esc(b.author || b.genre) + "</small></span>" + st + "</button>";
   }).join("");
   Array.prototype.forEach.call($("rows").querySelectorAll(".row"), function(r){ r.onclick = function(){ openPass(r.getAttribute("data-id")); }; });
@@ -844,7 +847,7 @@ function openPass(id){
     '<div class="route"><div><div class="code mono">' + HOME.code + '</div><div class="small">TOKYO</div></div><div class="plane"></div><div style="text-align:right"><div class="code mono">' + c.code + '</div><div class="small">' + esc(c.city.toUpperCase()) + "</div></div></div>" +
     '<div class="small">BOOK</div><div class="booktitle">' + esc(b.title) + "</div>" + (b.author ? '<div class="small">' + esc(b.author) + "</div>" : "") +
     '<div class="kv" style="margin-top:10px"><div><span>CLASS</span><b>' + cl.icon + " " + cl.name + "</b></div><div><span>GATE</span><b>" + gate + "</b></div><div><span>SEAT</span><b>" + seat + "</b></div></div>" +
-    '</div><div class="stub"><div class="small">DESTINATION</div><div style="font-size:30px">' + c.icon + '</div><b>' + esc(c.ja) + '</b><div class="small">' + esc(c.cont) + "・" + fmt(c.km) + " km</div>" +
+    '</div><div class="stub"><div class="small">DESTINATION</div><div style="font-size:30px">' + c.icon + '</div><b>' + esc(c.ja) + '</b><div class="small">' + esc(c.cont) + "・" + fmt(c.km) + " km</div>" + '<div class="small" style="margin-top:6px">ジャンル</div><div style="font-weight:700;font-size:14px;line-height:1.35">' + esc(c.gja) + "</div>" +
     '<div class="small" style="margin-top:10px">STATUS</div><b>' + (own ? BINDING[own.binding] + (own.bookmark ? " 🔖" : "") : "はじめての便") + "</b></div></div>" +
     '<div class="small" style="margin-top:14px">この便の座席クラス</div><div class="clsbtns" id="passCls"></div>' +
     (own && own.binding < 3 ? '<p class="small">📖 別の日にもう一度搭乗して2問以上正解すると、装丁がアップグレードします（今：' + BINDING[own.binding] + "）。</p>" : "") +
@@ -1046,14 +1049,14 @@ function renderShelf(){
       if (!o) return b.q ? '<span class="spine ghost" style="height:' + h + 'px" title="まだ手に入れていない本">？</span>' : "";
       return '<button class="spine b' + o.binding + '" style="height:' + h + "px;background:" + c.color + '" title="' + esc(b.title + "（" + BINDING[o.binding] + "）") + '" data-id="' + b.id + '"><span class="mk">' + CLASSES[o.best].icon + "</span>" + esc(b.title) + (o.bookmark ? '<span class="bm"></span>' : "") + "</button>";
     }).join("");
-    return '<div class="shelf"><h3>' + c.icon + " " + esc(c.city) + ' <span class="small">' + esc(c.cont) + "・" + esc(c.genre) + "</span><span class=\"spacer\"></span><span class=\"small\">" + own.length + " / " + books.length + " 冊</span></h3><div class=\"plank\">" + (spines || '<span class="small">準備中</span>') + "</div></div>";
+    return '<div class="shelf"><h3>' + c.icon + " " + esc(c.city) + ' <span class="small">' + esc(c.gja) + "の本・" + esc(c.cont) + "</span><span class=\"spacer\"></span><span class=\"small\">" + own.length + " / " + books.length + " 冊</span></h3><div class=\"plank\">" + (spines || '<span class="small">準備中</span>') + "</div></div>";
   }).join("") + '<p class="small">背表紙の印：💺 Economy ／ 💼 Business ／ 👑 First でクリア。装丁：ふつう→ハードカバー（帯つき）→金。🔖 金のしおり＝ヒントなしで全問正解。</p>';
   Array.prototype.forEach.call(document.querySelectorAll(".spine[data-id]"), function(s){ s.onclick = function(){ openPass(s.getAttribute("data-id")); }; });
 }
 function renderPassport(){
   $("stamps").innerHTML = CITY_LIST.map(function(c){
     var s = S.stamps[c.code];
-    return '<div class="pstamp' + (s ? "" : " off") + '"><div class="stamp" style="color:' + c.color + '"><div><div class="c mono">' + c.code + "</div><div>" + esc(c.city.toUpperCase()) + '</div><div class="d mono">' + (s ? s.first : "— — —") + "</div></div></div><b>" + c.icon + " " + esc(c.ja) + '</b><div class="small">' + esc(c.cont) + "・" + (s ? s.n + " 回入国" : "まだ行っていない") + "</div></div>";
+    return '<div class="pstamp' + (s ? "" : " off") + '"><div class="stamp" style="color:' + c.color + '"><div><div class="c mono">' + c.code + "</div><div>" + esc(c.city.toUpperCase()) + '</div><div class="d mono">' + (s ? s.first : "— — —") + "</div></div></div><b>" + c.icon + " " + esc(c.ja) + '</b><div class="small">' + esc(c.gja) + "</div><div class=\"small\">" + esc(c.cont) + "・" + (s ? s.n + " 回入国" : "まだ行っていない") + "</div></div>";
   }).join("");
 }
 function proj(lat, lon){ return [(lon + 180) / 360 * 1000, (90 - lat) / 180 * 500]; }
@@ -1071,7 +1074,8 @@ function renderMap(){
   CITY_LIST.forEach(function(c){
     var p = proj(c.lat, c.lon), on = !!S.stamps[c.code];
     svg += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (on ? 8 : 5) + '" fill="' + (on ? c.color : "#3a5583") + '" stroke="#fff" stroke-width="2"/>' +
-      '<text x="' + p[0] + '" y="' + (p[1] + 24) + '" fill="' + (on ? "#fff" : "#7f94b8") + '" font-size="15" font-weight="700" text-anchor="middle">' + c.icon + " " + esc(c.city) + "</text>";
+      '<text x="' + p[0] + '" y="' + (p[1] + 24) + '" fill="' + (on ? "#fff" : "#7f94b8") + '" font-size="15" font-weight="700" text-anchor="middle">' + c.icon + " " + esc(c.city) + "</text>" +
+      '<text x="' + p[0] + '" y="' + (p[1] + 41) + '" fill="' + (on ? "#c9d6ea" : "#6a7fa3") + '" font-size="12" text-anchor="middle">' + esc(c.gja) + "</text>";
   });
   svg += '<circle cx="' + h[0] + '" cy="' + h[1] + '" r="9" fill="#ffc44d" stroke="#fff" stroke-width="2"/><text x="' + h[0] + '" y="' + (h[1] - 16) + '" fill="#ffc44d" font-size="15" font-weight="800" text-anchor="middle">TOKYO</text>';
   $("mapSvg").innerHTML = svg;

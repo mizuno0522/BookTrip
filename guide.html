@@ -100,6 +100,23 @@ table{border-collapse:collapse;width:100%;margin-top:12px}th,td{text-align:left;
 th{font-size:13px;color:var(--sub);font-weight:700}td:first-child{font-weight:700;white-space:nowrap}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--sub);font-weight:400;white-space:normal}.stack td:empty{display:none}}
 </style>
+<section class="band" id="routes"><div class="in">
+  <h2>行き先は、本のジャンルで決まります</h2>
+  <p>本のジャンルごとに、行き先の都市が決まっています。同じジャンルの本を読むと、同じ都市へ飛びます。6つの都市をめぐると、6大陸を制覇です。</p>
+  <table class="stack">
+    <thead><tr><th>行き先</th><th>本のジャンル</th><th>大陸</th></tr></thead>
+    <tbody>
+      <tr><td>🗽 ニューヨーク（JFK）</td><td>ビジネス・経営</td><td>北米</td></tr>
+      <tr><td>🏛️ アテネ（ATH）</td><td>社会・思想</td><td>ヨーロッパ</td></tr>
+      <tr><td>🦁 シンガポール（SIN）</td><td>イノベーション・テクノロジー</td><td>アジア</td></tr>
+      <tr><td>⛰️ ケープタウン（CPT）</td><td>リーダーシップ・人と組織</td><td>アフリカ</td></tr>
+      <tr><td>🏝️ シドニー（SYD）</td><td>自己成長・生き方</td><td>オセアニア</td></tr>
+      <tr><td>📚 ブエノスアイレス（EZE）</td><td>物語・フィクション</td><td>南米</td></tr>
+    </tbody>
+  </table>
+  <p class="sub" style="margin-top:12px">ゲームの中では、出発ボードの都市ボタン・搭乗券・本棚・パスポート・世界地図に、ジャンルが表示されます。</p>
+</div></section>
+
 <section class="band cls"><div class="in">
   <h2>座席クラス＝問題のレベル</h2>
   <p>点数は TOEIC のスコアのおおよその目安です。1便3問では正確なスコアを出せないため、ゲーム内では推定スコアのかわりにクラスごとの正答率を表示します。</p>
@@ -168,5 +185,10 @@ footer{padding:28px max(5vw,16px);font-size:13px;color:var(--sub);border-top:1px
   <p style="margin-top:24px"><a class="cta" href="https://mizuno0522.github.io/BookTrip/">✈ BookTrip をはじめる</a></p>
 </div></section>
 <footer>TOEIC is a registered trademark of ETS. This product is not endorsed or approved by ETS.</footer>
+<script>
+{ // スマートフォンの表で、各セルの前に見出しを表示する
+  for (const c of document.querySelectorAll('.stack td')) { let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan; c.dataset.l = c.closest('table').rows[0].cells[i]?.textContent || ''; }
+}
+</script>
 </body>
 </html>
