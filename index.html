@@ -334,7 +334,7 @@ function voiceScore(v){
   var sc = /^en[-_]US/i.test(v.lang) ? 10 : 0;
   if (/Natural|Online/i.test(v.name)) sc += 100;                    // Edge の自然な声（ニューラル）
   else if (/Premium|Enhanced|プレミアム|拡張/i.test(v.name)) sc += 90; // Mac の高品質な声
-  else if (/Google US English/i.test(v.name)) sc += 80;
+  else if (/Google US English/i.test(v.name)) sc += v.localService ? 80 : 30;
   else if (/^(Samantha|Ava|Allison|Zoe|Susan|Tom|Evan|Nathan|Joelle|Noelle|Alex)\b/i.test(v.name)) sc += 70;
   else if (/Microsoft (Aria|Jenny|Guy|Zira|David|Mark)/i.test(v.name)) sc += 60;
   else if (/^(Daniel|Karen|Moira|Tessa|Rishi|Serena|Kate|Oliver)\b/i.test(v.name)) sc += 40;
@@ -388,27 +388,58 @@ function stopSpeak(){
   try { speechSynthesis.cancel(); } catch(e) {}
   if (speakingBtn) { speakingBtn.textContent = speakingBtn.getAttribute("data-label"); speakingBtn = null; }
 }
+var speakQ = [];   // Chrome は話し中の発話を捨てることがあるので、参照を持っておく
+var speakTimer = null;
+function localVoice(except){
+  return englishVoices().filter(function(v){ return v.localService && (!except || v.name !== except.name); })[0] || null;
+}
 function speak(text, rate, btn){
   if (!S.opt.voice || !("speechSynthesis" in window)) return false;
   try {
     var same = btn && speakingBtn === btn;
-    stopSpeak();
+    stopSpeak(); clearTimeout(speakTimer);
     if (same) return false; // もう一度押したら止める
-    var v = enVoice || pickVoice();
-    if (!v) { toast("この端末には英語の読み上げ音声がありません"); return false; }
     var list = sentences(speechText(text));
+    if (!list.length) return false;
     if (btn) { btn.setAttribute("data-label", btn.getAttribute("data-label") || btn.textContent); btn.textContent = "⏹ 止める"; speakingBtn = btn; }
-    list.forEach(function(line, i){
-      var u = new SpeechSynthesisUtterance(line);
-      u.voice = v; u.lang = v.lang; u.rate = rate || 0.95;
-      if (i === list.length - 1) u.onend = function(){ if (speakingBtn === btn) stopSpeak(); };
-      speechSynthesis.speak(u);
-    });
+    var tried = {};
+    var run = function(v){
+      tried[v ? v.name : ""] = 1;
+      var started = false, failed = false;
+      speakQ = list.map(function(line, i){
+        var u = new SpeechSynthesisUtterance(line);
+        if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-US"; // 声が見つからないときは、ブラウザに任せる
+        u.rate = rate || 0.95;
+        u.onstart = function(){ started = true; };
+        u.onerror = function(e){
+          if (failed || (e && (e.error === "canceled" || e.error === "interrupted"))) return;
+          failed = true; retry();
+        };
+        if (i === list.length - 1) u.onend = function(){ if (!failed && speakingBtn === btn) stopSpeak(); };
+        return u;
+      });
+      try { speechSynthesis.resume(); } catch(e) {}
+      speakQ.forEach(function(u){ speechSynthesis.speak(u); });
+      // 2.5秒たっても話しはじめないときは、別の声でやり直す（Chrome のネット経由の声が無音のまま止まる対策）
+      speakTimer = setTimeout(function(){ if (!started && !failed && speakingBtn === btn) { failed = true; retry(); } }, 2500);
+    };
+    var retry = function(){
+      clearTimeout(speakTimer);
+      try { speechSynthesis.cancel(); } catch(e) {}
+      var cur = enVoice, next = localVoice();
+      if (next && !tried[next.name]) return setTimeout(function(){ run(next); }, 80);
+      if (!tried[""]) return setTimeout(function(){ run(null); }, 80);
+      if (speakingBtn === btn) stopSpeak();
+      toast("読み上げを始められませんでした。「📈 記録」タブの「読み上げの声」で、別の声を選んでみてください。");
+    };
+    var v = enVoice || pickVoice();
+    // cancel した直後に speak すると Chrome が読み上げを捨てることがあるので、少し待ってから始める
+    speakTimer = setTimeout(function(){ run(v); }, 80);
     return true;
   } catch(e) { return false; }
 }
 if ("speechSynthesis" in window) {
-  try { pickVoice(); speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch(e) {}
+  try { pickVoice(); speechSynthesis.addEventListener("voiceschanged", pickVoice); setTimeout(pickVoice, 1000); } catch(e) {}
 }
 
 // ---- 記録（state） ----------------------------------------------------
