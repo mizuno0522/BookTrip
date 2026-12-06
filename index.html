@@ -219,8 +219,7 @@ footer{color:var(--sub);font-size:11px;text-align:center;padding:24px 16px}
     <div class="grid2">
       <div class="card"><h3 style="margin-top:0">クラス別の正答率</h3><div id="lvRows"></div>
         <p class="small">推定スコアは出していません。1冊3問ではスコアを正しく推定できないためです。かわりに、問題のレベル（600 / 730 / 860 の目安）ごとの正答率を表示しています。</p></div>
-      <div class="card"><h3 style="margin-top:0">ヒントを使った問題</h3><div id="hintRows"></div>
-        <h3>みんなの旅</h3><div id="community" class="small"></div></div>
+      <div class="card"><h3 style="margin-top:0">ヒントを使った問題</h3><div id="hintRows"></div></div>
     </div>
     <div class="card" style="margin-top:14px"><h3 style="margin-top:0">フレーズ手帳</h3><div id="phrases"></div></div>
     <div class="card" style="margin-top:14px" id="codeCard"><h3 style="margin-top:0">💾 記録ファイル</h3>
@@ -251,7 +250,7 @@ footer{color:var(--sub);font-size:11px;text-align:center;padding:24px 16px}
 
 <section id="flightView" class="wrap hide"></section>
 
-<footer>TOEIC is a registered trademark of ETS. This product is not endorsed or approved by ETS.<br>本の紹介文は社内の書籍紹介から作成しています。</footer>
+<footer>TOEIC is a registered trademark of ETS. This product is not endorsed or approved by ETS.</footer>
 
 <div id="modalRoot"></div>
 
@@ -263,11 +262,6 @@ var DATA = JSON.parse(document.getElementById("booktrip-data").textContent);
 var BOOKS = DATA.books;
 var BOOK = {}; BOOKS.forEach(function(b){ BOOK[b.id] = b; });
 
-// ---- 設定 -------------------------------------------------------------
-// SharePoint に置いたとき、記録を保存するリストの名前
-var SP_LIST = "BookTripProgress";
-// 全社の合計を表示するリスト（任意。Power Automate などで集計して1行だけ入れる）
-var SP_SUMMARY_LIST = "BookTripSummary";
 
 var CITIES = {
   "Business & Management":   {code:"JFK", city:"New York",     ja:"ニューヨーク",     cont:"北米",       lat:40.71,  lon:-74.0,  km:10850, color:"#2f6fdd", icon:"🗽"},
@@ -468,109 +462,32 @@ function newer(a, b){
   return (b.updated || 0) > (a.updated || 0) ? b : a;
 }
 
-// 保存先：SharePoint のリスト（自分の行だけ）か、このブラウザ（cookie）
+// 保存先：このブラウザ
 var Store = {
-  mode: "local", reason: "", canLocal: true, canCookie: false, cookieOk: true, col: {Title:"Title", Progress:"Progress", Miles:"Miles", Books:"Books", Km:"Km"}, key: "booktrip.v1", web: "", userId: null, itemId: null, digest: null, digestAt: 0, timer: null, ok: true,
-  webUrl: function(){
-    if (window._spPageContextInfo && _spPageContextInfo.webAbsoluteUrl) return _spPageContextInfo.webAbsoluteUrl;
-    var m = location.pathname.match(/^\/(sites|teams)\/[^\/]+/i);
-    return location.origin + (m ? m[0] : "");
-  },
-  api: function(path, opt){
-    opt = opt || {};
-    var h = Object.assign({"Accept":"application/json;odata=nometadata"}, opt.headers || {});
-    return fetch(this.web + "/_api/" + path, {method: opt.method || "GET", headers: h, body: opt.body, credentials: "same-origin"})
-      .then(function(r){ if (!r.ok) throw new Error(r.status); return r.status === 204 ? null : r.text().then(function(t){ return t ? JSON.parse(t) : null; }); });
-  },
-  getDigest: function(){
-    var self = this;
-    if (self.digest && Date.now() - self.digestAt < 15*60*1000) return Promise.resolve(self.digest);
-    return self.api("contextinfo", {method:"POST"}).then(function(j){ self.digest = j.FormDigestValue; self.digestAt = Date.now(); return self.digest; });
-  },
+  mode: "local", reason: "", canLocal: true, canCookie: false, cookieOk: true, key: "booktrip.v1",
   init: function(){
-    var self = this;
-    var local = null, stage = "user";
+    var self = this, local = null;
     try { local = JSON.parse(localStorage.getItem(self.key) || "null"); localStorage.setItem(self.key + ".t", "1"); localStorage.removeItem(self.key + ".t"); } catch(e) { self.canLocal = false; }
-    if (location.protocol === "file:" || location.protocol === "data:") { self.reason = "パソコン上のファイルとして開いているため、SharePoint には保存しません。"; return Promise.resolve(local); }
-    if (location.origin === "null") { self.reason = "ページが制限つきの枠（sandbox）の中で開かれていて、SharePoint にアクセスできません。"; return Promise.resolve(local); }
+    if (location.origin === "null") { self.reason = "ページが制限つきの枠の中で開かれています。"; return Promise.resolve(local); }
     self.canCookie = CK.test();
-    var fromCookie = self.canCookie && CK.get() ? readCode(CK.get()).catch(function(){ return null; }) : Promise.resolve(null);
-    var onSP = !!window._spPageContextInfo || /\.sharepoint\.(com|cn|de|us)$/i.test(location.hostname);
-    if (!onSP) {
-      self.mode = self.canCookie ? "cookie" : "local";
-      if (!self.canCookie) self.reason = "このブラウザでは記録を保存できません（ブラウザの設定や、ページの開き方によるものです）。";
-      return fromCookie.then(function(c){ return newer(local, c); });
-    }
-    self.web = self.webUrl();
-    var listPath = "web/lists/getbytitle('" + SP_LIST + "')";
-    return self.api("web/currentuser?$select=Id").then(function(u){
-      self.userId = String(u.Id);
-      stage = "list";
-      return self.api(listPath + "/fields?$select=InternalName,Title&$filter=Hidden eq false");
-    }).then(function(j){
-      // 列の「表示名」から内部名を探す（Excel から作ると Progress1 などになることがある）
-      var fs = (j && j.value) || [], miss = [];
-      Object.keys(self.col).forEach(function(k){
-        var hit = fs.filter(function(f){ return f.InternalName === k; })[0] || fs.filter(function(f){ return f.Title === k; })[0];
-        if (hit) self.col[k] = hit.InternalName; else if (k !== "Title") miss.push(k);
-      });
-      if (miss.length) { stage = "cols"; throw new Error("cols:" + miss.join(", ")); }
-      stage = "items";
-      return self.api(listPath + "/items?$select=Id," + self.col.Progress + "&$filter=" + self.col.Title + " eq '" + self.userId + "'&$top=1");
-    }).then(function(j){
-      self.mode = "sp"; self.reason = "";
-      var it = j && j.value && j.value[0];
-      if (it) { self.itemId = it.Id; try { return JSON.parse(it[self.col.Progress]); } catch(e) { return local; } }
-      return local; // 初めて：このブラウザの記録があれば、それを引き継ぐ
-    }).catch(function(e){
-      self.mode = "local";
-      var m = String(e && e.message || e), code = (m.match(/^\d+$/) || [""])[0];
-      if (stage === "user") self.reason = code ? "SharePoint のユーザー情報を取得できませんでした（" + code + "）。ゲームのファイルが SharePoint の外に置かれているか、別のサイトのファイルかもしれません。" : "SharePoint に接続できませんでした。ゲームのファイルが SharePoint の外に置かれている可能性があります。";
-      else if (stage === "list") self.reason = code === "404" ? "このサイトに「" + SP_LIST + "」リストが見つかりません。ゲームのファイルを置いたサイト（" + self.web + "）に作ってください。" : "「" + SP_LIST + "」リストを読めませんでした（" + code + "）。権限を確かめてください。";
-      else if (stage === "cols") self.reason = "「" + SP_LIST + "」リストに列が見つかりません：" + m.replace("cols:", "") + "。列名を確かめてください。";
-      else self.reason = "リストの読み込みに失敗しました（" + (code || m) + "）。Progress 列が「複数行テキスト」か確かめてください。";
-      return local;
-    });
+    self.mode = self.canCookie ? "cookie" : "local";
+    if (!self.canCookie && !self.canLocal) self.reason = "このブラウザでは記録を保存できません（ブラウザの設定や、ページの開き方によるものです）。";
+    var c = self.canCookie && CK.get();
+    return (c ? readCode(c).catch(function(){ return null; }) : Promise.resolve(null)).then(function(o){ return newer(local, o); });
   },
   save: function(){
     var self = this;
     S.updated = Date.now();
     try { localStorage.setItem(self.key, JSON.stringify(S)); } catch(e) {}
-    if (self.mode === "cookie") {
-      makeCode().then(function(code){
-        var ok = CK.set(code);
-        if (ok !== self.cookieOk) {
-          self.cookieOk = ok;
-          self.reason = ok ? "" : "記録を自動で保存できませんでした。「📈 記録」タブで記録ファイルに保存してください。";
-          renderSavePill();
-        }
-      });
-      return;
-    }
-    if (self.mode !== "sp") return;
-    clearTimeout(self.timer);
-    self.timer = setTimeout(function(){ self.push(); }, 1200);
-  },
-  push: function(){
-    var self = this;
-    var c = self.col, o = {};
-    o[c.Title] = self.userId; o[c.Progress] = JSON.stringify(S); o[c.Miles] = S.miles; o[c.Books] = Object.keys(S.books).length; o[c.Km] = S.km;
-    var body = JSON.stringify(o);
-    var path = "web/lists/getbytitle('" + SP_LIST + "')/items";
-    return self.getDigest().then(function(d){
-      var h = {"Content-Type":"application/json;odata=nometadata", "X-RequestDigest": d};
-      if (self.itemId) {
-        h["X-HTTP-Method"] = "MERGE"; h["IF-MATCH"] = "*";
-        return self.api(path + "(" + self.itemId + ")", {method:"POST", headers:h, body:body});
+    if (self.mode !== "cookie") return;
+    makeCode().then(function(code){
+      var ok = CK.set(code);
+      if (ok !== self.cookieOk) {
+        self.cookieOk = ok;
+        self.reason = ok ? "" : "記録を自動で保存できませんでした。「📈 記録」タブで記録ファイルに保存してください。";
+        renderSavePill();
       }
-      return self.api(path, {method:"POST", headers:h, body:body}).then(function(j){ if (j && j.Id) self.itemId = j.Id; });
-    }).then(function(){ if (!self.ok) { self.ok = true; renderSavePill(); } })
-      .catch(function(e){ self.ok = false; self.reason = "SharePoint への保存に失敗しました（" + (e && e.message || e) + "）。リストの「作成と編集」の権限や、列の種類を確かめてください。"; renderSavePill(); });
-  },
-  summary: function(){
-    if (this.mode !== "sp") return Promise.resolve(null);
-    return this.api("web/lists/getbytitle('" + SP_SUMMARY_LIST + "')/items?$top=1&$select=TotalKm,TotalBooks,Travelers,Modified")
-      .then(function(j){ return j && j.value && j.value[0] || null; }).catch(function(){ return null; });
+    });
   }
 };
 function save(){ Store.save(); }
@@ -803,9 +720,8 @@ function applyRestored(o){
 }
 function loadFile(){ var fi = $("fileIn"); fi.value = ""; fi.click(); }
 function savePillInfo(){
-  var msg = Store.mode === "cookie" ? (Store.cookieOk ? "記録はこのブラウザに保存されています。\n\n別のパソコン・別のブラウザでは続きから遊べません。ブラウザの閲覧データを削除すると記録も消えるので、ときどき「📈 記録」タブで記録ファイルに保存しておくと安心です。" : Store.reason)
-    : Store.mode === "sp" && Store.ok ? "記録は SharePoint の「" + SP_LIST + "」リストに保存されています。別のパソコンで開いても続きから遊べます。"
-    : (Store.reason || "記録はこのブラウザに保存されています。") + (Store.mode === "sp" ? "" : Store.canLocal ? "\n\n今の記録は、このパソコンのこのブラウザにだけ保存されています。" : "\n\nこの開き方では、ブラウザにも保存できません。ページを閉じたり読み込み直したりすると、記録は消えます。着陸画面や「📈 記録」タブで記録をファイルに保存しておけば、次回は「ファイルから再開」で続きから遊べます。");
+  var msg = Store.mode === "cookie" && Store.cookieOk ? "記録はこのブラウザに保存されています。\n\n別のパソコン・別のブラウザでは続きから遊べません。ブラウザの閲覧データを削除すると記録も消えるので、ときどき「📈 記録」タブで記録ファイルに保存しておくと安心です。"
+    : (Store.reason || "記録はこのブラウザに保存されています。") + (Store.canLocal || Store.canCookie ? "\n\n今の記録は、このパソコンのこのブラウザにだけ保存されています。" : "\n\nこの開き方では、ブラウザにも保存できません。ページを閉じたり読み込み直したりすると、記録は消えます。着陸画面や「📈 記録」タブで記録をファイルに保存しておけば、次回は「ファイルから再開」で続きから遊べます。");
   var bd = document.createElement("div"); bd.className = "scrim"; bd.style.zIndex = 90;
   bd.innerHTML = '<div class="modal" role="dialog" aria-label="記録の保存先" style="padding:22px;max-width:520px"><h3 style="margin:0 0 10px">💾 記録の保存先</h3><p style="white-space:pre-wrap;margin:0 0 14px">' + esc(msg) + '</p><div class="small" style="margin-bottom:14px">ページの場所：' + esc((location.origin + location.pathname).slice(0, 160)) + '</div>' + (location.origin === "null" || window.self !== window.top ? '<a class="btn amber" href="' + esc(location.href) + '" target="_blank" rel="noopener" style="text-decoration:none;margin-right:8px">↗ 新しいタブで開く</a>' : "") + '<button class="btn">閉じる</button></div>';
   bd.onclick = function(e){ if (e.target === bd || e.target.tagName === "BUTTON") bd.remove(); };
@@ -813,8 +729,7 @@ function savePillInfo(){
 }
 function renderSavePill(){
   var p = $("savePill");
-  if (Store.mode === "sp") p.textContent = Store.ok ? "☁ SharePoint に保存" : "⚠ 保存できていません";
-  else if (Store.mode === "cookie") p.textContent = Store.cookieOk ? "💾 このブラウザに保存" : "⚠ 保存できていません";
+  if (Store.mode === "cookie") p.textContent = Store.cookieOk ? "💾 このブラウザに保存" : "⚠ 保存できていません";
   else p.textContent = Store.canLocal ? "💾 このブラウザに保存" : "⚠ 記録が保存されません";
 }
 function renderToday(){
@@ -1022,7 +937,7 @@ function land(){
     (levelMsg || "") +
     ((b.buy || (b.videos && b.videos.length)) ? '<div class="small" style="margin-top:12px">この本をもっと知る：' + (b.buy ? '<a href="' + esc(b.buy) + '" target="_blank" rel="noopener">書籍ページ</a>' : "") +
       (b.videos || []).map(function(v, i){ return '　<a href="' + esc(v) + '" target="_blank" rel="noopener">関連動画' + (i+1) + "</a>"; }).join("") + "</div>" : "") +
-    (!Store.canLocal && Store.mode !== "sp" && Store.mode !== "cookie" ? '<div class="hint" style="background:#fff7e6;border-color:#f3c46b;margin-top:12px">⚠ この開き方では記録が保存されません。続きをするときのために、記録をファイルに保存しておいてください。<div class="actions" style="justify-content:flex-start;margin-top:6px"><button class="btn amber" id="landFile">💾 記録をファイルに保存</button></div></div>' : "") +
+    (!Store.canLocal && Store.mode !== "cookie" ? '<div class="hint" style="background:#fff7e6;border-color:#f3c46b;margin-top:12px">⚠ この開き方では記録が保存されません。続きをするときのために、記録をファイルに保存しておいてください。<div class="actions" style="justify-content:flex-start;margin-top:6px"><button class="btn amber" id="landFile">💾 記録をファイルに保存</button></div></div>' : "") +
     '<div class="actions"><button class="btn" id="landOk">ロビーへもどる</button></div>';
   var sc = modal(html);
   if ($("landFile")) $("landFile").onclick = saveFile;
@@ -1108,11 +1023,6 @@ function renderRecord(){
   Array.prototype.forEach.call(document.querySelectorAll("[data-say]"), function(b){ b.onclick = function(){ speak(b.getAttribute("data-say"), 0.9, b); }; });
   renderVoiceSelect();
   $("optSound").checked = S.opt.sound; $("optVoice").checked = S.opt.voice; $("optAuto").checked = S.opt.auto;
-  var cm = $("community");
-  if (Store.mode !== "sp") cm.textContent = "SharePoint に置くと、全社の合計（総飛行距離・冊数）がここに出ます。個人の順位や名前は出しません。";
-  else Store.summary().then(function(s){
-    cm.textContent = s ? "全社の合計：飛行距離 " + fmt(s.TotalKm) + " km（地球 " + (s.TotalKm/40075).toFixed(1) + " 周）・本 " + fmt(s.TotalBooks) + " 冊・旅行者 " + fmt(s.Travelers) + " 人" : "全社の合計は、まだ集計されていません。";
-  });
 }
 
 // ---- 初回：クラス選び -------------------------------------------------
@@ -1189,7 +1099,6 @@ Store.init().then(function(saved){
   S = merge(freshState(), saved);
   pickVoice();
   renderAll();
-  if (Store.mode === "sp" && !Store.itemId && ownedIds().length) save(); // ブラウザの記録を SharePoint へ引き継ぐ
   if (!S.chosen) chooseClass(true);
 });
 })();
