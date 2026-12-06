@@ -1,24 +1,8 @@
 # BookTrip ✈ 本で世界をめぐる英語の旅
 
-本の紹介文（英語）を読んで TOEIC 形式の3問に答え、本を集めていくブラウザゲームです。
-本＝1便のフライト、ジャンル＝行き先の都市（6大陸）。
+本の紹介文（英語）を読んで TOEIC 形式の3問に答え、本を集めながら世界をめぐるブラウザゲームです。
 
-**遊ぶ：** https://mizuno0522.github.io/BookTrip/
-
-## ゲームのルール
-- 座席クラス＝レベル：💺 Economy（600目安）/ 💼 Business（730）/ 👑 First（860）。おまかせなら正答率で変更を提案
-- 1便3問。ヒントは押したときだけ表示（Economy は2段階・何回でも、Business は1便1回、First はなし）
-- 着陸すると本・スタンプ・マイル。初めての本は +100 マイル、フレーズカードつき
-- 装丁：ペーパーバック → ハードカバー → 金（別の日に2問以上正解で1段階）
-- 🔖 金のしおり：ヒントなしで全問正解
-- 会員ステータス：Bronze 1冊 / Silver 5冊・2大陸 / Gold 15冊・4大陸 / Platinum 30冊・6大陸
-- 連続搭乗：週に1日まで休んでも途切れない
-
-## 記録
-- 記録は遊んでいるブラウザに保存されます。個人を特定する情報は保存しません
-- 別のパソコンで続けるときは、「📈 記録」タブから記録ファイルを保存して、次回「ファイルから再開」で読み込みます
-
-## ファイル
-- `index.html` … ゲーム本体（このファイル1つで動きます）
+- 遊ぶ：https://mizuno0522.github.io/BookTrip/
+- 遊び方：https://mizuno0522.github.io/BookTrip/guide.html
 
 TOEIC is a registered trademark of ETS. This product is not endorsed or approved by ETS.

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BookTrip ご搭乗案内</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 航空会社の「ご搭乗案内」。親切で、短く、はっきり
+   IDEA: 機内の安全のしおり／搭乗券。番号つきの手順と、券面の情報
+   PICTURE: 大きな搭乗券。本＝便名、行き先＝都市、3つの座席＝3問
+   COLOUR and TYPE: 白い紙・墨の文字・空の青・スタンプの朱。Zen Kaku Gothic New ＋ IBM Plex Mono（券面の数字）
+   LAYOUT: 搭乗券を上に、その下に手順・クラス・ごほうび・記録・よくある質問 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1720);--paper:light-dark(#f3f6f9,#17212c);--ink:light-dark(#16202a,#e8eef4);--sub:light-dark(#566270,#9fb0c0);--sky:light-dark(#1663c7,#6aa8f5);--red:light-dark(#d63a2f,#ff7a6b);--line:light-dark(#dce3ea,#2a3746)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.in{max-width:1080px;margin:0 auto}
+h1,h2{line-height:1.15;text-wrap:balance;margin:0 0 .4em;font-weight:900}h2{font-size:clamp(24px,3vw,32px)}
+p{margin:0 0 1em;max-width:68ch}.sub{color:var(--sub)}.mono{font-family:"IBM Plex Mono",monospace}
+a{color:var(--sky)}a:focus-visible,button:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--paper)}
+.hero h1{font-size:clamp(32px,5vw,52px)}
+.lead{font-size:17px}
+.cta{display:inline-flex;align-items:center;gap:.5em;min-height:48px;padding:0 22px;border-radius:999px;background:var(--sky);color:#fff;font-weight:700;text-decoration:none;margin:4px 12px 4px 0}
+.cta.ghost{background:transparent;color:var(--sky);border:2px solid var(--sky)}
+.pass{margin-top:28px;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);background:var(--bg);border-radius:18px;box-shadow:0 1px 0 var(--line),0 18px 40px -24px rgb(0 0 0 / .35);overflow:hidden}
+.pass .main{padding:22px clamp(16px,3vw,32px)}.pass .stub{padding:22px 18px;border-left:2px dashed var(--line);background:linear-gradient(var(--paper),var(--paper)) padding-box}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-weight:700}
+.ph .tag{background:var(--sky);color:#fff;border-radius:6px;padding:2px 10px;font-size:13px}
+.route{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;margin:18px 0}
+.code{font:600 clamp(34px,6vw,56px)/1 "IBM Plex Mono",monospace;letter-spacing:.02em}
+.city{font-size:13px;color:var(--sub)}
+.route svg{width:100%;height:40px}
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;border-top:1px solid var(--line);padding-top:14px}
+.fields b{display:block;font-size:13px;color:var(--sub);font-weight:400}.fields span{font-weight:700}
+.seats{display:flex;gap:8px;margin-top:8px}.seat{flex:1;text-align:center;border:2px solid var(--line);border-radius:10px;padding:8px 4px;font-size:13px}
+.seat.ok{border-color:var(--sky);color:var(--sky);font-weight:700}
+.stamp{width:100%;max-width:150px;aspect-ratio:1;display:block;margin:6px auto 0}
+.note{font-size:13px;color:var(--sub);margin-top:10px}
+@media(max-width:640px){.pass{grid-template-columns:1fr}.pass .stub{border-left:0;border-top:2px dashed var(--line);display:flex;gap:14px;align-items:center}.stamp{max-width:96px;margin:0}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header class="band hero"><div class="in">
+  <h1>BookTrip ご搭乗案内</h1>
+  <p class="lead">本の紹介文（英語）を読んで3問に答えると、その本が本棚に加わります。本は1便のフライト、ジャンルは行き先の都市。読むたびに世界をめぐる、英語の旅です。</p>
+  <a class="cta" href="https://mizuno0522.github.io/BookTrip/">✈ BookTrip をはじめる</a><a class="cta ghost" href="#steps">遊び方を見る</a>
+
+  <div class="pass" role="img" aria-label="搭乗券の例。便名 BK0001、東京 HND からニューヨーク JFK、ビジネスクラス、3問中3問正解">
+    <div class="main">
+      <div class="ph"><span>BOOKTRIP 搭乗券</span><span class="tag">💼 Business</span></div>
+      <div class="route">
+        <div><div class="code">HND</div><div class="city">東京</div></div>
+        <svg viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M4 30 Q100 -6 196 30" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 6" opacity=".45"/><g transform="translate(100 12)"><path d="M-10 0 L10 0 M2 -7 L6 0 L2 7 M-8 -3 L-6 0 L-8 3" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></g></svg>
+        <div style="text-align:right"><div class="code">JFK</div><div class="city">ニューヨーク</div></div>
+      </div>
+      <div class="fields">
+        <div><b>便名</b><span class="mono">BK0001</span></div>
+        <div><b>本</b><span>Good Strategy / Bad Strategy</span></div>
+        <div><b>ジャンル</b><span>ビジネス・経営</span></div>
+        <div><b>問題</b><span>3問</span></div>
+      </div>
+      <div class="seats" aria-hidden="true"><div class="seat ok">Q1 ✓</div><div class="seat ok">Q2 ✓</div><div class="seat ok">Q3 ✓</div></div>
+    </div>
+    <div class="stub">
+      <svg class="stamp" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="var(--red)" stroke-width="4" transform="rotate(-12 60 60)"><circle cx="60" cy="60" r="52"/><circle cx="60" cy="60" r="42" stroke-width="1.6"/><text x="60" y="56" text-anchor="middle" fill="var(--red)" stroke="none" font-family="IBM Plex Mono,monospace" font-weight="600" font-size="22">JFK</text><text x="60" y="76" text-anchor="middle" fill="var(--red)" stroke="none" font-size="11" font-weight="700">ARRIVED</text></g></svg>
+      <div class="note">着陸すると、行き先のスタンプが押されます。</div>
+    </div>
+  </div>
+  <p class="note">搭乗券は説明用の見本です。</p>
+</div></header>
+
+<style>
+.steps{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;counter-reset:s}
+.steps li{counter-increment:s;border-top:3px solid var(--sky);padding-top:12px}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--sky);color:#fff;font:600 16px "IBM Plex Mono",monospace;margin-bottom:8px}
+.steps h3{margin:0 0 4px;font-size:18px}.steps p{font-size:15px;margin:0}
+@media(max-width:860px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.steps{grid-template-columns:1fr}}
+</style>
+<section class="band" id="steps"><div class="in">
+  <h2>遊び方は4ステップ</h2>
+  <ol class="steps">
+    <li><h3>座席クラスを選ぶ</h3><p>最初にレベルを選びます。「おまかせ」にすると、正答率に合わせてクラスの変更を提案します。あとからいつでも変えられます。</p></li>
+    <li><h3>本を選んで搭乗</h3><p>出発ボードから気になる本を選びます。迷ったら「今日のおすすめ便」へ。</p></li>
+    <li><h3>紹介文を読んで3問</h3><p>英語の紹介文を読んで、語彙・文法・読解の問題に答えます。</p></li>
+    <li><h3>着陸してごほうび</h3><p>本・スタンプ・マイルが手に入ります。初めての本は +100 マイルとフレーズカードつき。</p></li>
+  </ol>
+</div></section>
+
+<style>
+.cls{background:var(--paper)}
+table{border-collapse:collapse;width:100%;margin-top:12px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--sub);font-weight:700}td:first-child{font-weight:700;white-space:nowrap}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--sub);font-weight:400;white-space:normal}.stack td:empty{display:none}}
+</style>
+<section class="band cls"><div class="in">
+  <h2>座席クラス＝問題のレベル</h2>
+  <p>点数は TOEIC のスコアのおおよその目安です。1便3問では正確なスコアを出せないため、ゲーム内では推定スコアのかわりにクラスごとの正答率を表示します。</p>
+  <table class="stack">
+    <thead><tr><th>クラス</th><th>目安</th><th>問題</th><th>ヒント</th></tr></thead>
+    <tbody>
+      <tr><td>💺 Economy</td><td>〜600点</td><td>日本語の問題文と選択肢で、意味や内容をたしかめる</td><td>2段階・何回でも</td></tr>
+      <tr><td>💼 Business</td><td>600〜800点</td><td>Part 5 風の文法・語彙と、英語の読解</td><td>1便に1回</td></tr>
+      <tr><td>👑 First</td><td>800点〜</td><td>言いかえ・推測を問う英語の問題</td><td>なし</td></tr>
+    </tbody>
+  </table>
+  <p class="sub" style="margin-top:12px">ヒントは押したときだけ表示されます。</p>
+</div></section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px;margin-top:16px}
+.grid h3{margin:0 0 6px;font-size:18px}.grid p{margin:0;font-size:15px}
+.tiers{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tiers span{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px}
+.bind{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:14px}.bind i{font-style:normal;color:var(--sub)}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+<section class="band"><div class="in">
+  <h2>集めるもの・育てるもの</h2>
+  <div class="grid">
+    <div><h3>📚 本と装丁</h3><p>同じ本に別の日にもう一度搭乗して2問以上正解すると、装丁が1段階よくなります。</p>
+      <div class="bind"><span>ペーパーバック</span><i>→</i><span>ハードカバー</span><i>→</i><span>金の装丁</span></div></div>
+    <div><h3>🔖 金のしおり</h3><p>ヒントを使わずに3問すべて正解すると、その本に金のしおりがつきます。</p></div>
+    <div><h3>🛂 スタンプと世界地図</h3><p>行き先の都市ごとにパスポートへスタンプが押され、世界地図に旅の跡が残ります。</p></div>
+    <div><h3>🃏 フレーズカード</h3><p>初めて手に入れた本から、キーフレーズのカードがもらえます。🔊 で読み上げもできます。</p></div>
+    <div><h3>🏅 会員ステータス</h3><p>集めた本の数と、訪れた大陸の数で上がります。</p>
+      <div class="tiers"><span>🥉 Bronze：1冊</span><span>🥈 Silver：5冊・2大陸</span><span>🥇 Gold：15冊・4大陸</span><span>💎 Platinum：30冊・6大陸</span></div></div>
+    <div><h3>🔥 連続搭乗</h3><p>毎日1便ずつ乗ると日数がのびます。週に1日までは休んでも途切れません（今週のお休み券）。</p></div>
+  </div>
+</div></section>
+
+<style>
+.rec{background:var(--paper)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.card{background:var(--bg);border-radius:14px;padding:18px;border:1px solid var(--line)}.card h3{margin:0 0 6px;font-size:17px}.card p{margin:0;font-size:15px}
+@media(max-width:760px){.cards{grid-template-columns:1fr}}
+</style>
+<section class="band rec" id="record"><div class="in">
+  <h2>記録の保存と、続きから遊ぶ方法</h2>
+  <p>記録は、遊んでいるブラウザに自動で保存されます。名前など、個人を特定する情報は保存しません。</p>
+  <div class="cards">
+    <div class="card"><h3>💾 同じパソコンで続ける</h3><p>同じブラウザでページを開くだけで、続きから遊べます。右上に「このブラウザに保存」と表示されていれば保存できています。</p></div>
+    <div class="card"><h3>📂 別のパソコンで続ける</h3><p>「📈 記録」タブで記録ファイルを保存します。別のパソコンでは、最初の画面の「前回の記録ファイルから再開」でそのファイルを選びます。</p></div>
+    <div class="card"><h3>📋 記録コードで持ち運ぶ</h3><p>ファイルを保存できないときは、記録コード（短い英数字）をコピーしてメモしておき、「記録コードで再開」に貼り付けます。</p></div>
+  </div>
+  <p class="sub" style="margin-top:16px">ブラウザの閲覧データを削除すると、保存された記録も消えます。ときどき記録ファイルに保存しておくと安心です。</p>
+</div></section>
+
+<style>
+details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointer;font-weight:700;min-height:28px}details p{margin:8px 0 0}
+footer{padding:28px max(5vw,16px);font-size:13px;color:var(--sub);border-top:1px solid var(--line)}
+</style>
+<section class="band"><div class="in">
+  <h2>よくある質問</h2>
+  <details><summary>右上に「⚠ 保存できていません」と出ます</summary><p>ブラウザの設定や、ほかのページの枠の中で開いていることが原因のことがあります。右上の表示を押すと、くわしい説明が出ます。新しいタブで BookTrip を直接開いてください。保存できないあいだは、記録ファイルか記録コードで記録を残せます。</p></details>
+  <details><summary>「COMING SOON」と表示された本があります</summary><p>まだ問題が用意されていない本です。準備ができしだい搭乗できるようになります。</p></details>
+  <details><summary>クラスを変えると記録は消えますか？</summary><p>集めた本・スタンプ・マイルはそのままです。クラスを変えたときは、そのクラスの最近の正答率だけが新しく数え直されます。</p></details>
+  <details><summary>スマートフォンでも遊べますか？</summary><p>ブラウザで開けば遊べます。記録はパソコンとは別に保存されます。</p></details>
+  <details><summary>記録をはじめからやり直したい</summary><p>「📈 記録」タブの「記録をリセット」を押します。確認のため、もう一度押すとリセットされます。</p></details>
+  <p style="margin-top:24px"><a class="cta" href="https://mizuno0522.github.io/BookTrip/">✈ BookTrip をはじめる</a></p>
+</div></section>
+<footer>TOEIC is a registered trademark of ETS. This product is not endorsed or approved by ETS.</footer>
+</body>
+</html>
