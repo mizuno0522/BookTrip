@@ -383,8 +383,9 @@ function sentences(t){
   });
   return out;
 }
-var speakingBtn = null;
+var speakingBtn = null, talking = false;
 function stopSpeak(){
+  talking = false;
   try { speechSynthesis.cancel(); } catch(e) {}
   if (speakingBtn) { speakingBtn.textContent = speakingBtn.getAttribute("data-label"); speakingBtn = null; }
 }
@@ -397,7 +398,9 @@ function speak(text, rate, btn){
   if (!S.opt.voice || !("speechSynthesis" in window)) return false;
   try {
     var same = btn && speakingBtn === btn;
-    stopSpeak(); clearTimeout(speakTimer);
+    var busy = talking;   // BookTrip が読み上げ中かどうか（最初のタップの音なし読み上げは数えない）
+    if (busy || speakingBtn) stopSpeak();
+    clearTimeout(speakTimer);
     if (same) return false; // もう一度押したら止める
     var list = sentences(speechText(text));
     if (!list.length) return false;
@@ -415,9 +418,10 @@ function speak(text, rate, btn){
           if (failed || (e && (e.error === "canceled" || e.error === "interrupted"))) return;
           failed = true; retry();
         };
-        if (i === list.length - 1) u.onend = function(){ if (!failed && speakingBtn === btn) stopSpeak(); };
+        if (i === list.length - 1) u.onend = function(){ if (failed) return; talking = false; if (speakingBtn === btn) stopSpeak(); };
         return u;
       });
+      talking = true;
       try { speechSynthesis.resume(); } catch(e) {}
       speakQ.forEach(function(u){ speechSynthesis.speak(u); });
       // 2.5秒たっても話しはじめないときは、別の声でやり直す（Chrome のネット経由の声が無音のまま止まる対策）
@@ -433,13 +437,22 @@ function speak(text, rate, btn){
       toast("読み上げを始められませんでした。「📈 記録」タブの「読み上げの声」で、別の声を選んでみてください。");
     };
     var v = enVoice || pickVoice();
-    // cancel した直後に speak すると Chrome が読み上げを捨てることがあるので、少し待ってから始める
-    speakTimer = setTimeout(function(){ run(v); }, 80);
+    // Safari（とくに iPhone・iPad）は、ボタンを押したその場で speak しないと読み上げない → ふだんはすぐに始める
+    // 話している途中で止めた直後だけは、Chrome が読み上げを捨てることがあるので少し待つ
+    if (busy) speakTimer = setTimeout(function(){ run(v); }, 80); else run(v);
     return true;
   } catch(e) { return false; }
 }
 if ("speechSynthesis" in window) {
   try { pickVoice(); speechSynthesis.addEventListener("voiceschanged", pickVoice); setTimeout(pickVoice, 1000); } catch(e) {}
+  // Safari（iPhone・iPad）は、最初の読み上げが画面を触ったその場でないと、あとの読み上げも鳴らないことがある
+  // → 最初のタップで、音のない短い読み上げをして読み上げを使える状態にする
+  var unlockSpeech = function(){
+    document.removeEventListener("pointerdown", unlockSpeech, true); document.removeEventListener("keydown", unlockSpeech, true);
+    try { if (!speechSynthesis.speaking) { var u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "en-US"; speechSynthesis.speak(u); } } catch(e) {}
+    try { if (actx && actx.state === "suspended") actx.resume(); } catch(e) {}
+  };
+  document.addEventListener("pointerdown", unlockSpeech, true); document.addEventListener("keydown", unlockSpeech, true);
 }
 
 // ---- 記録（state） ----------------------------------------------------
