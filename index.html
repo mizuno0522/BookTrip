@@ -180,8 +180,8 @@ footer{color:var(--sub);font-size:11px;text-align:center;padding:24px 16px}
     <div class="card tier">
       <div class="badge" id="tierBadge"></div>
       <div style="flex:1">
-        <div class="small">会員ステータス</div>
-        <div style="font-weight:800;font-size:18px" id="tierName"></div>
+        <div class="small" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span id="tierLabel">会員ステータス</span><button id="nameBtn" type="button" title="ニックネームをつける" style="border:1px solid var(--line);background:transparent;color:inherit;border-radius:999px;padding:2px 10px;font:inherit;cursor:pointer;min-height:28px"></button></div>
+        <div style="font-weight:800;font-size:18px;overflow-wrap:anywhere" id="tierName"></div>
         <div class="bar"><i id="tierBar"></i></div>
         <div class="small" id="tierNext"></div>
       </div>
@@ -419,7 +419,7 @@ function freshState(){
     tot:{economy:{a:0,c:0}, business:{a:0,c:0}, first:{a:0,c:0}},
     hintUse:{vocab:0, grammar:0, reading:0},
     streak:{n:0, last:"", restWeek:""},
-    opt:{sound:true, voice:true, auto:true, voiceName:""}, tier:"none", updated:0 };
+    opt:{sound:true, voice:true, auto:true, voiceName:""}, tier:"none", name:"", updated:0 };
 }
 var S = freshState();
 
@@ -519,7 +519,10 @@ function renderTop(){
   renderSavePill();
   var ti = tierIndex(), t = TIERS[ti], nx = TIERS[ti+1];
   $("tierBadge").textContent = t.icon; $("tierBadge").style.background = t.color;
-  $("tierName").textContent = t.name;
+  var nm = S.name || "";
+  $("tierLabel").textContent = nm ? "会員ステータス：" + t.name : "会員ステータス";
+  $("tierName").textContent = nm ? nm + " さん" : t.name;
+  $("nameBtn").textContent = nm ? "✏️ 変更" : "✏️ 名前をつける";
   var n = ownedIds().length, cv = contsVisited();
   if (nx) {
     var p = Math.min(1, (Math.min(n/nx.books,1) + Math.min(cv/nx.conts,1)) / 2);
@@ -601,6 +604,7 @@ function packState(st){
   });
   ["vocab", "grammar", "reading"].forEach(function(k){ w.num((st.hintUse || {})[k]); });
   var sk = st.streak || {}; w.num(sk.n); dOpt(sk.last); dOpt(sk.restWeek);
+  var nb = new TextEncoder().encode(String(st.name || "").slice(0, 16)); w.num(nb.length); for (var q = 0; q < nb.length; q++) w.fix(nb[q], 8);
   var a = w.bytes(), out = new Uint8Array(a.length + 1); out.set(a); out[a.length] = crc8(a, a.length);
   return out;
 }
@@ -633,6 +637,7 @@ function unpackState(a){
   });
   ["vocab", "grammar", "reading"].forEach(function(k){ st.hintUse[k] = r.num(); });
   st.streak = {n: r.num(), last: dOpt(), restWeek: dOpt()};
+  try { var nl = r.num(); if (nl > 64) throw 0; var nbs = new Uint8Array(nl); for (var q = 0; q < nl; q++) nbs[q] = r.fix(8); st.name = cleanName(new TextDecoder().decode(nbs)); } catch(e) { st.name = ""; }
   // スタンプは、本の記録（都市ごとの搭乗回数と最初の日）から作り直す
   Object.keys(st.books).forEach(function(id){
     var bk = (typeof BOOK !== "undefined") && BOOK[id]; if (!bk) return;
@@ -764,6 +769,20 @@ function renderRows(){
 // ---- 搭乗券 -----------------------------------------------------------
 function modal(html){ $("modalRoot").innerHTML = '<div class="scrim" id="scrim"><div class="modal" role="dialog" aria-modal="true"><div class="in">' + html + "</div></div></div>"; return $("scrim"); }
 function closeModal(){ $("modalRoot").innerHTML = ""; }
+var NAME_MAX = 16;
+function cleanName(v){ return String(v || "").replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, NAME_MAX); }
+function editName(){
+  modal('<h2 style="margin-top:0">✏️ ニックネーム</h2>' +
+    '<p class="small" style="margin:0 0 10px">会員ステータスに表示する名前です（' + NAME_MAX + '文字まで）。本名ではなく、ニックネームをおすすめします。</p>' +
+    '<input id="nameIn" type="text" maxlength="' + NAME_MAX + '" autocomplete="nickname" placeholder="例：ブックトラベラー" value="' + esc(S.name || "") + '" style="width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px">' +
+    '<div class="actions">' + (S.name ? '<button class="btn sec" id="nameDel">名前を消す</button>' : "") + '<button class="btn sec" id="nameCancel">やめる</button><button class="btn" id="nameOk">保存</button></div>');
+  var inp = $("nameIn"); inp.focus(); inp.select();
+  var done = function(v){ S.name = cleanName(v); save(); closeModal(); renderAll(); if (S.name) toast("✈ ようこそ、" + S.name + " さん"); };
+  $("nameOk").onclick = function(){ done(inp.value); };
+  inp.onkeydown = function(e){ if (e.key === "Enter") done(inp.value); };
+  $("nameCancel").onclick = closeModal;
+  if ($("nameDel")) $("nameDel").onclick = function(){ done(""); };
+}
 function openPass(id){
   var b = BOOK[id], c = cityOf(b), own = S.books[id];
   var cl = CLASSES[S.cls];
@@ -1030,6 +1049,7 @@ function chooseClass(first){
   var html = "<h2 style=\"margin-top:0\">" + (first ? "ようこそ、BookTrip へ ✈" : "座席クラス（レベル）") + "</h2>" +
     (first ? "<p>本の紹介文を読んで3問答えると、その本が手に入ります。まずは座席クラスを選んでください。あとからいつでも変えられます。</p>" : "") +
     '<div class="clsbtns" id="ccl" style="flex-direction:column"></div>' +
+    (first ? '<label style="display:block;margin-top:12px" class="small">ニックネーム（なくてもOK・あとから変えられます）<input id="ccName" type="text" maxlength="' + NAME_MAX + '" autocomplete="nickname" placeholder="例：ブックトラベラー" style="display:block;width:100%;margin-top:4px;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px"></label>' : "") +
     '<label style="display:block;margin-top:12px"><input type="checkbox" id="ccAuto"' + (S.opt.auto ? " checked" : "") + "> おまかせ（正答率に合わせて、クラス変更を提案します）</label>" +
     '<div class="actions">' + (first ? '<button class="btn sec" id="ccFile">📂 前回の記録ファイルから再開</button>' : "") + '<button class="btn" id="ccOk">これで出発</button></div>';
   modal(html);
@@ -1043,7 +1063,9 @@ function chooseClass(first){
   draw();
   $("ccOk").onclick = function(){
     if (sel !== S.cls) S.hist[sel] = [];
-    S.cls = sel; S.opt.auto = $("ccAuto").checked; S.chosen = true; save(); closeModal(); renderAll();
+    S.cls = sel; S.opt.auto = $("ccAuto").checked; S.chosen = true;
+    if ($("ccName") && cleanName($("ccName").value)) S.name = cleanName($("ccName").value);
+    save(); closeModal(); renderAll();
   };
 }
 
@@ -1086,13 +1108,14 @@ $("codeLoad").onclick = function(){
     applyRestored(o);
   }).catch(function(){ toast("⚠ 記録コードを読めませんでした。コードを最後まで貼り付けたか確かめてください。"); });
 };
+$("nameBtn").onclick = editName;
 $("optVoiceName").onchange = function(){ S.opt.voiceName = this.value; save(); pickVoice(); };
 $("voiceTest").onclick = function(){ speak("Welcome aboard BookTrip. Today's flight is bound for New York.", 0.95, this); };
 $("resetBtn").onclick = function(){
   var btn = this;
   if (!btn.dataset.sure) { btn.dataset.sure = "1"; btn.textContent = "もう一度押すと、すべての記録を消します（元に戻せません）"; setTimeout(function(){ delete btn.dataset.sure; btn.textContent = "記録をリセット"; }, 5000); return; }
   delete btn.dataset.sure; btn.textContent = "記録をリセット";
-  var opt = S.opt; S = freshState(); S.opt = opt; S.chosen = true; save(); renderAll(); toast("記録をリセットしました");
+  var opt = S.opt, nm = S.name; S = freshState(); S.opt = opt; S.name = nm; S.chosen = true; save(); renderAll(); toast("記録をリセットしました");
 };
 
 Store.init().then(function(saved){
